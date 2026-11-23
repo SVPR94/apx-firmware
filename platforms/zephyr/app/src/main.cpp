@@ -23,9 +23,19 @@ constexpr uint32_t kLoopHz = 400;
 constexpr uint32_t kLoopPeriodUs = 1000000 / kLoopHz;
 constexpr uint32_t kNoticePeriodS = 60;
 
+#if DT_NODE_EXISTS(DT_ALIAS(led0))
 const gpio_dt_spec kLed = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
+#endif
+
+#if DT_NODE_HAS_PROP(DT_PATH(zephyr_user), power_enable_gpios)
+const gpio_dt_spec kPowerRails[] = {
+    DT_FOREACH_PROP_ELEM_SEP(DT_PATH(zephyr_user), power_enable_gpios, GPIO_DT_SPEC_GET_BY_IDX, (, ))};
+constexpr int32_t kPowerDelayMs = DT_PROP_OR(DT_PATH(zephyr_user), power_enable_delay_ms, 10);
+#elif DT_NODE_HAS_PROP(DT_PATH(zephyr_user), sensors_power_gpios) && DT_NODE_HAS_PROP(DT_PATH(zephyr_user), periph_5v_power_gpios)
 const gpio_dt_spec kSensorsPower = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), sensors_power_gpios);
 const gpio_dt_spec kPeriph5vPower = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), periph_5v_power_gpios);
+#endif
+
 const device* const kUsb = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_uart0));
 
 RING_BUF_DECLARE(g_tx_ring, 8192);
@@ -65,19 +75,31 @@ void usb_write(const uint8_t* data, size_t len, void*) {
 }
 
 void power_rails_on() {
+#if DT_NODE_HAS_PROP(DT_PATH(zephyr_user), power_enable_gpios)
+    for (const auto& rail : kPowerRails) {
+        gpio_pin_configure_dt(&rail, GPIO_OUTPUT_INACTIVE);
+    }
+    for (const auto& rail : kPowerRails) {
+        gpio_pin_set_dt(&rail, 1);
+        k_msleep(kPowerDelayMs);
+    }
+#elif DT_NODE_HAS_PROP(DT_PATH(zephyr_user), sensors_power_gpios) && DT_NODE_HAS_PROP(DT_PATH(zephyr_user), periph_5v_power_gpios)
     // Sensors start unpowered; switch the rail on after the 5 V
     // peripheral rail, as a clean power-up for the IMUs and baros.
     gpio_pin_configure_dt(&kSensorsPower, GPIO_OUTPUT_INACTIVE);
     gpio_pin_configure_dt(&kPeriph5vPower, GPIO_OUTPUT_ACTIVE);
     k_msleep(20);
     gpio_pin_set_dt(&kSensorsPower, 1);
+#endif
 }
 
 } // namespace
 
 int main() {
     power_rails_on();
+#if DT_NODE_EXISTS(DT_ALIAS(led0))
     gpio_pin_configure_dt(&kLed, GPIO_OUTPUT_INACTIVE);
+#endif
 
     static apx::gcs::MavlinkHandler mav(1, 1);
     mav.init(); // registers the parameter defaults
@@ -124,7 +146,9 @@ int main() {
         }
 
         if (++loops % (kLoopHz / 2) == 0) {
+#if DT_NODE_EXISTS(DT_ALIAS(led0))
             gpio_pin_toggle_dt(&kLed); // 1 Hz blink: firmware running
+#endif
         }
     }
     return 0;

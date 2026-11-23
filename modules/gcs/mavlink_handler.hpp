@@ -10,6 +10,12 @@
 #include <string>
 #include <atomic>
 
+#if defined(APX_PLATFORM_ZEPHYR) || defined(APX_PLATFORM_STM32H7) || defined(__ZEPHYR__)
+#ifndef APX_EMBEDDED
+#define APX_EMBEDDED 1
+#endif
+#endif
+
 #if defined(APX_EMBEDDED)
 #include "apx/kernel/mutex.hpp"
 namespace apx::gcs {

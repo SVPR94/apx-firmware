@@ -18,6 +18,7 @@ target_compile_definitions(app PRIVATE
     APX_PLATFORM_ZEPHYR
     APX_PLATFORM_STM32H7
     APX_BOARD_STM32H7
+    APX_EMBEDDED
 )
 
 target_include_directories(app PRIVATE
@@ -36,6 +37,7 @@ target_include_directories(app PRIVATE
     ${APX_ROOT}/modules/safety
     ${APX_ROOT}/modules/estimator
     ${APX_ROOT}/modules/estimator/altitude_estimator
+    ${APX_ROOT}/modules/radar
 )
 
 set(APX_MODES
@@ -60,6 +62,7 @@ target_sources(app PRIVATE
     ${APX_ROOT}/modules/flight_control/position_controller/position_controller.cpp
     ${APX_ROOT}/modules/flight_control/mixer/motor_mixer.cpp
     ${APX_ROOT}/modules/estimator/altitude_estimator/altitude_estimator.cpp
+    ${APX_ROOT}/modules/radar/radar_manager.cpp
     ${APX_MODES}
 )
 

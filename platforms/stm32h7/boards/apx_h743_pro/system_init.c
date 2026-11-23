@@ -2,6 +2,11 @@
 // Copyright (c) 2026 Savita Pawar <savitapawar0402@gmail.com>
 // Author: Savita Pawar (SVPR94)
 // Created: 2026
+/* APX -- minimal SystemInit() for apx_h743_v1 (STM32H743), called from
+ * Reset_Handler (see startup_stm32h743.s) before __libc_init_array/main.
+ *
+ * Deliberately conservative: this project builds with hard-float
+ * (-mfloat-abi=hard -mfpu=fpv5-d16 -- see toolchain-arm-none-eabi.cmake),
  * so enabling the FPU coprocessor before *any* floating-point instruction
  * runs is not optional - without it the first float/double operation
  * anywhere in APX's flight-control math would UsageFault immediately.

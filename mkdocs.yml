@@ -60,6 +60,13 @@ nav:
   - Git History: git-history.md
   - Guides & Specifications:
       - Getting Started: getting_started.md
+      - Building All Platforms: building_platforms.md
+      - Command-Line Reference: command_line_reference.md
+      - Connecting a GCS: gcs_connection.md
+      - Flight Modes & Mission Commands: flight_modes.md
+      - Autopilot Parameters: autopilot_parameters.md
+      - Pre-Flight Checks: preflight_checks.md
+      - Repository Structure: repository_structure.md
       - Driver Development: driver_guide.md
       - Sensor Calibration: calibration_guide.md
       - SITL Simulation: simulation_guide.md
