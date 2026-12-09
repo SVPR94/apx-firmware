@@ -30,6 +30,8 @@
 		zephyr,dtcm = &dtcm;
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &app_partition;
+		apx,gcs-uart = &cdc_acm_uart0;
+		apx,iomcu-uart = &usart6;
 	};
 
 	leds {
@@ -49,6 +51,15 @@
 		sensors-power-gpios = <&gpioe 3 GPIO_ACTIVE_HIGH>;
 		/* Peripheral 5V rail (GPS/telemetry ports): active low. */
 		periph-5v-power-gpios = <&gpioa 8 GPIO_ACTIVE_LOW>;
+		apj-board-id = <1063>;
+		/* sold with an .apj bootloader: the APX bootloader is optional */
+		factory-apj-bootloader;
+	};
+
+	/* APX boot control (bootloader <-> firmware handshake), outside every
+	 * image's RAM: the last 1 KB of dtcm. */
+	apx_boot_control: boot-control@2001fc00 {
+		reg = <0x2001fc00 DT_SIZE_K(1)>;
 	};
 };
 
@@ -89,6 +100,10 @@
 	power-supply = "smps-direct";
 };
 
+&dtcm {
+	reg = <0x20000000 DT_SIZE_K(127)>;
+};
+
 &flash0 {
 	partitions {
 		compatible = "fixed-partitions";
@@ -118,4 +133,14 @@ zephyr_udc0: &usbotg_fs {
 		compatible = "zephyr,cdc-acm-uart";
 		label = "APX MAVLink";
 	};
+};
+
+/* IO coprocessor link: main PWM outputs, RC input and safety switch are on
+ * the IO MCU (drivers/iomcu). */
+&usart6 {
+	pinctrl-0 = <&usart6_tx_pc6 &usart6_rx_pc7>;
+	pinctrl-names = "default";
+	current-speed = <1500000>;
+	fifo-enable;
+	status = "okay";
 };

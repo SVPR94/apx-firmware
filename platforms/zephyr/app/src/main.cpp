@@ -36,7 +36,16 @@ const gpio_dt_spec kSensorsPower = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), sensor
 const gpio_dt_spec kPeriph5vPower = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), periph_5v_power_gpios);
 #endif
 
-const device* const kUsb = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_uart0));
+// GCS link: the board's chosen apx,gcs-uart (USB CDC-ACM or a UART).
+#if DT_HAS_CHOSEN(apx_gcs_uart)
+#define APX_GCS_NODE DT_CHOSEN(apx_gcs_uart)
+#elif DT_NODE_EXISTS(DT_NODELABEL(cdc_acm_uart0))
+#define APX_GCS_NODE DT_NODELABEL(cdc_acm_uart0)
+#else
+#error "APX: choose apx,gcs-uart in the board devicetree"
+#endif
+
+const device* const kGcs = DEVICE_DT_GET(APX_GCS_NODE);
 
 RING_BUF_DECLARE(g_tx_ring, 8192);
 RING_BUF_DECLARE(g_rx_ring, 2048);
@@ -71,7 +80,7 @@ void usb_write(const uint8_t* data, size_t len, void*) {
         ring_buf_put(&g_tx_ring, data, static_cast<uint32_t>(len));
     }
     irq_unlock(key);
-    uart_irq_tx_enable(kUsb);
+    uart_irq_tx_enable(kGcs);
 }
 
 void power_rails_on() {
@@ -116,9 +125,9 @@ int main() {
     mav.set_raw_sensor_telemetry(apx::gcs::RawSensorTelemetry{}); // GPS_RAW_INT: no GPS
 
     mav.set_byte_writer(usb_write, nullptr);
-    if (device_is_ready(kUsb)) {
-        uart_irq_callback_user_data_set(kUsb, usb_isr, nullptr);
-        uart_irq_rx_enable(kUsb);
+    if (device_is_ready(kGcs)) {
+        uart_irq_callback_user_data_set(kGcs, usb_isr, nullptr);
+        uart_irq_rx_enable(kGcs);
     }
 
     static struct k_timer tick;
