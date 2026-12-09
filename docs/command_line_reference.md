@@ -7,7 +7,7 @@ APX provides a suite of command-line tools for running simulations, testing firm
 
 ## 1. Unified SITL Vehicle Launcher (`sim_vehicle.py`)
 
-The primary simulation launcher script [`sitl/sim_vehicle.py`](../sitl/sim_vehicle.py) orchestrates the autopilot binary, physics backend (Built-in RK4 or Gazebo), port verification, and telemetry bridge.
+The primary simulation launcher script [`sitl/sim_vehicle.py`](https://github.com/SVPR94/apx-firmware/blob/main/sitl/sim_vehicle.py) orchestrates the autopilot binary, physics backend (Built-in RK4 or Gazebo), port verification, and telemetry bridge.
 
 ### Example Usage
 

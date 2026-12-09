@@ -47,7 +47,7 @@ Run directly on hardware:
 `python3 tools/apx_build.py` opens a GUI (CLI: `python3 tools/apx_build.py --help`) that builds every target below on
 Windows, Linux or macOS. You pick a **Board** and an **OS** (Zephyr RTOS, bare-metal, or host). The GUI covers
 debug/release options, probe flashing and GDB server, build statistics with memory usage, and opening the binary
-folder. See [tools/build_tools/README.md](../tools/build_tools/README.md).
+folder. See [tools/build_tools/README.md](https://github.com/SVPR94/apx-firmware/blob/main/tools/build_tools/README.md).
 
 **Board diagram** (*Board diagram* tab). It shows the selected flight controller's architecture and redraws when you change boards. The main MCU is drawn as a chip in the middle, with every pin it uses on its edge, wired to a block per peripheral group. What's connected to each block is drawn next to it with an icon:
 - USB and serial ports (TELEM1/2, GPS1/2, ESC telemetry, spare; TX/RX/RTS/CTS), with a ground station, telemetry radio, GPS or RC receiver card
@@ -118,9 +118,9 @@ APX flight firmware for real flight controllers runs on **Zephyr RTOS v4.4.2**. 
 - **STM32F405 (1 MB flash):** Matek F405-Wing / F405-TE, SpeedyBee F405 V4 / F405 Wing.
 - **APX's own designs:** APX H743 Pro / v1, Custom H7 FC.
 
-The full table is in [platforms/zephyr/README.md](../platforms/zephyr/README.md). Most of these board files are generated from each board's hwdef hardware description by `tools/import_board.py`.
+The full table is in [platforms/zephyr/README.md](https://github.com/SVPR94/apx-firmware/blob/main/platforms/zephyr/README.md). Most of these board files are generated from each board's hwdef hardware description by `tools/import_board.py`.
 
-**IO coprocessor:** on boards with an IO MCU (Cube Orange / Orange+, Pixhawk 6X / 6C, Durandal, SIYI N7), the main outputs, RC input and safety switch are handled by the IO MCU over a 1.5 Mbaud UART. APX talks to it with its IO coprocessor driver ([drivers/iomcu](../drivers/iomcu/README.md)): it detects the IO MCU, reports RC input and the safety switch to the ground station, and leaves the outputs at safe values. Boards without an IO MCU are unaffected. The flight code is OS-independent. It uses the APX OS abstraction (`kernel/ports/<os>/`) and a board interface implemented from each board's devicetree, so boards from other manufacturers need only board files, and Zephyr can later be replaced by FreeRTOS, ChibiOS or NuttX. See [docs/porting.md](porting.md) and [platforms/zephyr/README.md](../platforms/zephyr/README.md).
+**IO coprocessor:** on boards with an IO MCU (Cube Orange / Orange+, Pixhawk 6X / 6C, Durandal, SIYI N7), the main outputs, RC input and safety switch are handled by the IO MCU over a 1.5 Mbaud UART. APX talks to it with its IO coprocessor driver ([drivers/iomcu](https://github.com/SVPR94/apx-firmware/blob/main/drivers/iomcu/README.md)): it detects the IO MCU, reports RC input and the safety switch to the ground station, and leaves the outputs at safe values. Boards without an IO MCU are unaffected. The flight code is OS-independent. It uses the APX OS abstraction (`kernel/ports/<os>/`) and a board interface implemented from each board's devicetree, so boards from other manufacturers need only board files, and Zephyr can later be replaced by FreeRTOS, ChibiOS or NuttX. See [docs/porting.md](porting.md) and [platforms/zephyr/README.md](https://github.com/SVPR94/apx-firmware/blob/main/platforms/zephyr/README.md).
 
 ```bash
 # 1. One-time setup: installs Zephyr workspace & pinned Arm toolchain
@@ -137,7 +137,7 @@ The build outputs, all in `build/zephyr_cube_orange_plus/firmware/`:
 - `apx_cube_orange_plus_bootloader.{hex,bin,elf}` and `apx_cube_orange_plus.{hex,bin,elf}`: each image on its own
 - `*_memory.txt`: memory analysis for both images, printed at the end of every build. The build fails if an image overflows its partition or RAM. To run it by hand: `python3 tools/fw_memory_report.py --elf <elf> --map <map> --bin <bin>`.
 
-Whether a board needs the APX bootloader (Cube Orange+ already ships with a compatible one), and how to install it: [bootloader/README.md](../bootloader/README.md).
+Whether a board needs the APX bootloader (Cube Orange+ already ships with a compatible one), and how to install it: [bootloader/README.md](https://github.com/SVPR94/apx-firmware/blob/main/bootloader/README.md).
 
 ### Flashing through the board's bootloader:
 1. Open **APX Flight Manager** or **Ground Control Station**.

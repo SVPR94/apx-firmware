@@ -124,6 +124,11 @@ def check_markdown_links():
             if not resolved_target.exists():
                 rel_source = md_file.relative_to(DOCS_DIR)
                 errors.append(f"Broken link in docs/{rel_source}: [{text_label}]({target}) -> {resolved_target}")
+            elif not resolved_target.is_relative_to(DOCS_DIR.resolve()):
+                rel_source = md_file.relative_to(DOCS_DIR)
+                errors.append(
+                    f"Link escapes docs/ in docs/{rel_source} (breaks MkDocs --strict): [{text_label}]({target})"
+                )
 
     if errors:
         for err in errors:

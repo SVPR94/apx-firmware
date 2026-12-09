@@ -29,9 +29,9 @@ Every STM32H7 board builds on both OSes. Pick one with the **OS** list in
 `tools/apx_build.py`, or with `--os` on the command line.
 
 21 flight controllers build on Zephyr (full list in
-[platforms/zephyr/README.md](../platforms/zephyr/README.md#boards)). Most are
+[platforms/zephyr/README.md](https://github.com/SVPR94/apx-firmware/blob/main/platforms/zephyr/README.md#boards)). Most are
 generated from hwdef hardware descriptions by `tools/import_board.py`. Boards
-with an IO coprocessor use [drivers/iomcu](../drivers/iomcu/README.md).
+with an IO coprocessor use [drivers/iomcu](https://github.com/SVPR94/apx-firmware/blob/main/drivers/iomcu/README.md).
 The APX boards also build bare-metal:
 
 | Board | Zephyr RTOS (flight firmware) | Bare-metal (link test) |
@@ -47,17 +47,17 @@ The APX boards also build bare-metal:
 The APX bootloader (`bootloader/` portable protocol core, `platforms/zephyr/bootloader/`
 Zephyr port) is built together with the firmware and packaged with it in
 `build/zephyr_<board>/firmware/`, including a combined bootloader + firmware image. See
-[bootloader/README.md](../bootloader/README.md).
+[bootloader/README.md](https://github.com/SVPR94/apx-firmware/blob/main/bootloader/README.md).
 
 ## Adding a flight controller from another manufacturer
 
 On Zephyr, you add board files only. You don't write any C++. See
-[platforms/zephyr/README.md](../platforms/zephyr/README.md#adding-a-board).
+[platforms/zephyr/README.md](https://github.com/SVPR94/apx-firmware/blob/main/platforms/zephyr/README.md#adding-a-board).
 Any MCU that Zephyr supports works, not only STM32. Port the board's sensor,
 motor and RC drivers behind the HAL interfaces as they are written.
 
 ## Replacing Zephyr with FreeRTOS, ChibiOS or NuttX
 
 Add a port. The flight code and the board interface stay unchanged. See
-[kernel/ports/README.md](../kernel/ports/README.md) for the API, a template, and an
+[kernel/ports/README.md](https://github.com/SVPR94/apx-firmware/blob/main/kernel/ports/README.md) for the API, a template, and an
 API-by-API mapping for each OS.
