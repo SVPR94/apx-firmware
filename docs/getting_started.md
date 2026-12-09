@@ -12,8 +12,8 @@ Welcome to APX! This guide gets you flying quickly.
 ## Software Setup
 1. Clone the repository:
    ```bash
-   git clone https://github.com/myflight/apx.git
-   cd apx
+   git clone https://github.com/SVPR94/apx-firmware.git
+   cd apx-firmware
    ```
 2. Build for your board:
    ```bash

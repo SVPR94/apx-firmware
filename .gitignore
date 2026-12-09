@@ -16,7 +16,20 @@ release-assets/
 release-dist/
 test-reports/
 site/
-
+logs/
 # Zephyr west workspace (platforms/zephyr/setup_zephyr.sh)
 platforms/zephyr/workspace/
 graphify-out/
+
+# AI assistant / coding agent files
+CLAUDE.md
+.claude/
+AGENTS.md
+GEMINI.md
+.gemini/
+.codex/
+.cursor/
+.cursorrules
+.windsurfrules
+.clinerules
+.aider*
