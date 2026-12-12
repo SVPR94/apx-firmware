@@ -1,0 +1,9 @@
+# Scripts that run on Linux (including WSL) must keep LF line endings even in
+# a Windows checkout (Git for Windows defaults to core.autocrlf=true, which
+# would turn them into CRLF and break bash: "$'\r': command not found").
+*.sh    text eol=lf
+*.py    text eol=lf
+# Windows-only scripts keep CRLF.
+*.ps1   text eol=crlf
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
