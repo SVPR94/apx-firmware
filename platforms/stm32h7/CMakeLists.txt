@@ -9,6 +9,13 @@ endif()
 
 set(APX_STM32H7_BOARD_PATH ${CMAKE_CURRENT_SOURCE_DIR}/boards/${APX_BOARD_TARGET})
 
+# Board generation and post-build steps (make_apj.py) run Python through
+# ${Python3_EXECUTABLE}; find it once here so every board directory below
+# inherits it. Without this the variable is empty and the .py script is
+# executed directly, which only works where shebangs do (not on Windows,
+# where the .apj was then silently never produced).
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
 # Automatic generation hook:
 # If a custom hwdef.dat is specified via APX_HWDEF, or if a board folder
 # contains a hwdef.dat without CMakeLists.txt or board_config.hpp, generate it.
@@ -25,7 +32,6 @@ if(DEFINED APX_HWDEF AND EXISTS ${APX_HWDEF})
         message(FATAL_ERROR "APX: Failed to generate board files from ${APX_HWDEF}")
     endif()
 elseif(EXISTS ${APX_STM32H7_BOARD_PATH}/hwdef.dat AND NOT EXISTS ${APX_STM32H7_BOARD_PATH}/board_config.hpp)
-    find_package(Python3 COMPONENTS Interpreter REQUIRED)
     message(STATUS "APX: Generating board '${APX_BOARD_TARGET}' from ${APX_STM32H7_BOARD_PATH}/hwdef.dat")
     execute_process(
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/generate_board.py
