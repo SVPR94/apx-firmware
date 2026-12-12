@@ -17,8 +17,11 @@ release-dist/
 test-reports/
 site/
 logs/
-# Zephyr west workspace (platforms/zephyr/setup_zephyr.sh)
+# Zephyr west workspace (platforms/zephyr/setup_zephyr.sh / .ps1)
 platforms/zephyr/workspace/
+# Windows host tools and Python venv (tools/setup_windows_env.ps1)
+.tools/
+.venv/
 graphify-out/
 
 # AI assistant / coding agent files

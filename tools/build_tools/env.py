@@ -38,6 +38,11 @@ DEFAULT_ENV_SETTINGS = {
 }
 
 
+# One-time setup scripts to point users at, per host OS.
+ZEPHYR_SETUP_HINT = ("tools\\setup_windows_env.cmd -WithZephyr" if IS_WIN
+                     else "platforms/zephyr/setup_zephyr.sh")
+
+
 def exe(name: str) -> str:
     return name + ".exe" if IS_WIN and not name.endswith(".exe") else name
 
@@ -240,7 +245,7 @@ def doctor(env_settings: dict) -> list[dict]:
     west = west_command(env_settings)
     zb = zephyr_base(env_settings)
     rows.append({"tool": "west", "ok": bool(west), "needed": "Zephyr",
-                 "detail": " ".join(west) if west else "not found (run platforms/zephyr/setup_zephyr.sh)"})
+                 "detail": " ".join(west) if west else f"not found (run {ZEPHYR_SETUP_HINT})"})
     rows.append({"tool": "Zephyr base", "ok": (zb / "VERSION").exists(), "needed": "Zephyr",
                  "detail": f"{_zephyr_version(zb)}  [{zb}]" if (zb / "VERSION").exists() else f"missing [{zb}]"})
     add("OpenOCD", which("openocd"), "flash/debug (optional)")

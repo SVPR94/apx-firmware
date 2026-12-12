@@ -150,6 +150,31 @@ tools/setup_ubuntu_env.sh --with-gazebo   # also install Gazebo Harmonic
 tools/setup_ubuntu_env.sh --no-apt        # no sudo: Python + Arm toolchain only
 ```
 
+**Windows 10/11** (firmware for flight controllers: bare metal and Zephyr; SITL stays Linux-only).
+No administrator rights needed; everything is installed inside the repository (gitignored):
+Python 3.12 (per-user, only if none is found), a `.venv` with `requirements.txt`, CMake and Ninja in
+`.tools\`, and the pinned Arm GNU toolchain in `platforms\stm32h7\toolchain\`.
+
+```bat
+tools\setup_windows_env.cmd                 :: Python venv + CMake + Ninja + Arm toolchain + user PATH
+tools\setup_windows_env.cmd -WithZephyr     :: also Git (if missing) and the Zephyr workspace
+tools\setup_windows_env.cmd -NoPersist      :: leave the user PATH alone; use .tools\env.ps1 per shell
+
+python tools\apx_build.py build stm32h7:apx_h743_v1
+python tools\apx_build.py build zephyr:cube_orange_plus
+```
+
+SITL and Gazebo Harmonic are Linux-only, so on Windows they run in WSL2: `-WithSimulator` installs WSL
+(administrator approval and one restart), imports an Ubuntu 22.04 distribution `APX-Ubuntu-22.04`, runs
+the unchanged `tools/setup_ubuntu_env.sh --with-gazebo` in it and builds the `sitl` preset. WSL2 needs
+hardware virtualization (inside a VirtualBox VM: *Enable Nested VT-x/AMD-V*).
+
+```bat
+tools\setup_windows_env.cmd -WithSimulator           :: one time
+tools\run_sitl_windows.cmd -FlightManager            :: hex_x in Gazebo + APX Flight Manager (TCP 127.0.0.1:5760)
+tools\run_sitl_windows.cmd -Vehicle quad_x -Sim builtin -Headless
+```
+
 **2. Gazebo Harmonic** (optional, for 3D simulation; without it SITL uses the built-in RK4 physics)
 
 ```bash
