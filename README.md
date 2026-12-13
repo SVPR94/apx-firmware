@@ -175,6 +175,16 @@ tools\run_sitl_windows.cmd -FlightManager            :: hex_x in Gazebo + APX Fl
 tools\run_sitl_windows.cmd -Vehicle quad_x -Sim builtin -Headless
 ```
 
+Where WSL2 cannot run (e.g. a Windows VM without nested virtualization), SITL with the built-in physics
+also builds as native Windows programs: `-NativeSimulator` installs a pinned MinGW-w64 GCC into
+`.tools\mingw64` (SHA-256 checked) and builds `build\sitl-windows`. `run_sitl_windows.cmd` uses it
+automatically when WSL is not set up, or always with `-Native`. Gazebo is not available this way.
+
+```bat
+tools\setup_windows_env.cmd -NativeSimulator         :: one time
+tools\run_sitl_windows.cmd -Native -FlightManager    :: hex_x, built-in physics + APX Flight Manager (TCP 127.0.0.1:5760)
+```
+
 **2. Gazebo Harmonic** (optional, for 3D simulation; without it SITL uses the built-in RK4 physics)
 
 ```bash

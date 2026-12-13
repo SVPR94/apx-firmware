@@ -44,6 +44,17 @@ else()
 endif()
 option(APX_BUILD_TESTS "Build unit tests" OFF)
 
+# Windows host builds (SITL with MinGW-w64): math.h only defines M_PI & co.
+# with _USE_MATH_DEFINES when compiling strict C++17 (CMAKE_CXX_EXTENSIONS OFF).
+if(WIN32)
+    add_compile_definitions(_USE_MATH_DEFINES)
+endif()
+# MinGW: link the C++/pthread runtimes statically so the SITL .exe files run
+# without the compiler's bin directory on PATH.
+if(MINGW)
+    add_link_options(-static -static-libgcc -static-libstdc++)
+endif()
+
 if(APX_BOARD STREQUAL "sitl")
     add_compile_definitions(APX_PLATFORM_LINUX APX_SITL APX_BOARD_SITL)
 elseif(APX_BOARD STREQUAL "linux")

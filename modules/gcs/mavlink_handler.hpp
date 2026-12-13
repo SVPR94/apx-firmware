@@ -25,7 +25,7 @@ using LockGuardType = apx::kernel::LockGuard;
 #else
 #include <mutex>
 #include <thread>
-#include <netinet/in.h>
+#include "apx/net/socket_compat.hpp"
 namespace apx::gcs {
 using MutexType = std::mutex;
 using LockGuardType = std::lock_guard<std::mutex>;

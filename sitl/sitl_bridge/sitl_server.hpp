@@ -10,10 +10,7 @@
 #include <thread>
 #include <atomic>
 #include <mutex>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#include "apx/net/socket_compat.hpp"
 
 namespace apx {
 namespace sitl {

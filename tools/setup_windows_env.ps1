@@ -26,6 +26,11 @@
          Ubuntu 22.04 distribution "APX-Ubuntu-22.04", runs the unchanged
          tools/setup_ubuntu_env.sh --with-gazebo in it and builds the "sitl"
          preset (tools\wsl\). Start it with tools\run_sitl_windows.cmd.
+      7. With -NativeSimulator: SITL with the built-in physics (no Gazebo)
+         as native Windows programs - for PCs where WSL2 cannot run, e.g. a
+         Windows VM without nested virtualization. Installs a pinned
+         MinGW-w64 GCC into .tools\mingw64 and builds build\sitl-windows
+         (tools\windows\). Start it with tools\run_sitl_windows.cmd -Native.
 
     Everything lands inside the repository (all gitignored), found
     relative to this script, so nothing machine-specific is hard-coded.
@@ -35,6 +40,8 @@
     Also set up the Zephyr workspace for the hardware (.apj) firmware.
 .PARAMETER WithSimulator
     Also set up SITL + Gazebo in WSL2 (Ubuntu 22.04).
+.PARAMETER NativeSimulator
+    Also build the native Windows SITL (built-in physics, no WSL/Gazebo).
 .PARAMETER ToolchainOnly
     Only install the Arm toolchain.
 .PARAMETER NoPersist
@@ -44,12 +51,14 @@
     tools\setup_windows_env.cmd
     tools\setup_windows_env.cmd -WithZephyr
     tools\setup_windows_env.cmd -WithSimulator
+    tools\setup_windows_env.cmd -NativeSimulator
     powershell -ExecutionPolicy Bypass -File tools\setup_windows_env.ps1 -NoPersist
 #>
 [CmdletBinding()]
 param(
     [switch]$WithZephyr,
     [switch]$WithSimulator,
+    [switch]$NativeSimulator,
     [switch]$ToolchainOnly,
     [switch]$NoPersist
 )
@@ -349,7 +358,16 @@ if ($WithSimulator) {
     Write-Log "SITL built in WSL ($ApxWslDistro). Start it with:  tools\run_sitl_windows.cmd -FlightManager"
 }
 
-# ---- 7. verify
+if ($NativeSimulator) {
+    if ($ToolchainOnly) { throw '-NativeSimulator needs CMake/Ninja/Python; drop -ToolchainOnly.' }
+    . (Join-Path $PSScriptRoot 'windows\apx_native_sitl.ps1')
+    Write-Log 'Setting up the native Windows SITL (built-in physics)...'
+    Install-ApxMinGW $CacheDir | Out-Null
+    Build-ApxNativeSitl
+    Write-Log 'Native SITL built. Start it with:  tools\run_sitl_windows.cmd -Native -FlightManager'
+}
+
+# ---- 8. verify
 Write-Log 'Installed versions:'
 & arm-none-eabi-gcc.exe --version | Select-Object -First 1
 if (-not $ToolchainOnly) {
