@@ -42,12 +42,17 @@ list(APPEND TOOLCHAIN_HINTS ${_apx_local_toolchain_bins})
 find_program(CMAKE_C_COMPILER ${TOOLCHAIN_PREFIX}gcc HINTS ${TOOLCHAIN_HINTS})
 if(NOT CMAKE_C_COMPILER)
     get_filename_component(_apx_repo_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+    if(CMAKE_HOST_WIN32)
+        file(TO_NATIVE_PATH "${_apx_repo_root}/tools/setup_windows_env.cmd" _apx_setup_script)
+    else()
+        set(_apx_setup_script "${_apx_repo_root}/tools/setup_ubuntu_env.sh")
+    endif()
     message(FATAL_ERROR
         "\n"
         "  ARM cross-compiler (arm-none-eabi-gcc) not found.\n"
         "\n"
         "  Run the one-time environment setup, then open a new terminal:\n"
-        "      ${_apx_repo_root}/tools/setup_ubuntu_env.sh\n"
+        "      ${_apx_setup_script}\n"
         "\n"
         "  It downloads the pinned Arm GNU Toolchain into\n"
         "  platforms/stm32h7/toolchain/ and adds it to PATH. To use a toolchain\n"

@@ -208,7 +208,7 @@ def _plan_zephyr(plan: BuildPlan, values: dict, env_settings: dict, gen_dir: Pat
     t = plan.target
     west = E.west_command(env_settings)
     if not west:
-        plan.errors.append("west not found: run platforms/zephyr/setup_zephyr.sh (or set it in Environment)")
+        plan.errors.append(f"west not found: run {E.ZEPHYR_SETUP_HINT} (or set it in Environment)")
         west = ["west"]
     zb = E.zephyr_base(env_settings)
     if not (zb / "VERSION").exists():

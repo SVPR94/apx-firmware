@@ -19,6 +19,10 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 APX_ROOT = os.path.dirname(SCRIPT_DIR)
 BUILD_DIR = os.environ.get("APX_BUILD_DIR", os.path.join(APX_ROOT, "build", "sitl"))
 
+IS_WINDOWS = os.name == "nt"
+EXE_SUFFIX = ".exe" if IS_WINDOWS else ""
+
+
 def find_apx_binary():
     """Locate the compiled APX SITL binary."""
     candidates = [
@@ -28,6 +32,7 @@ def find_apx_binary():
         os.path.join(BUILD_DIR, "apx_flight_controller"),
     ]
     for c in candidates:
+        c += EXE_SUFFIX
         if os.path.isfile(c) and os.access(c, os.X_OK):
             return c
     return None
@@ -40,6 +45,7 @@ def find_physics_runner_binary():
         os.path.join(BUILD_DIR, "apx_sim_physics_runner"),
     ]
     for c in candidates:
+        c += EXE_SUFFIX
         if os.path.isfile(c) and os.access(c, os.X_OK):
             return c
     return None
@@ -325,9 +331,15 @@ class ProcessGroup:
         # the server running. A leftover server keeps publishing the same
         # world - the GUI then mixes several sims (trees and windsock look
         # sped up) and the firmware gets physics from all of them.
+        if IS_WINDOWS:
+            # No process groups/sessions on Windows: a new process group is the
+            # closest equivalent (keeps Ctrl+C from reaching the children).
+            group_kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+        else:
+            group_kw = {"start_new_session": True}
         proc = subprocess.Popen(args, cwd=cwd, env=env,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, bufsize=1, start_new_session=True)
+                                text=True, bufsize=1, **group_kw)
         self._procs.append((name, proc))
 
         def _forward_output(pipe, proc_name):
@@ -346,6 +358,16 @@ class ProcessGroup:
     @staticmethod
     def _signal_group(proc, sig):
         # The whole group, including children that outlived their parent.
+        if IS_WINDOWS:
+            if proc.poll() is not None:
+                return False
+            if sig == signal.SIGTERM:
+                proc.terminate()
+            else:
+                # Kill the process and its whole child tree.
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
         try:
             os.killpg(proc.pid, sig)
             return True
@@ -357,10 +379,10 @@ class ProcessGroup:
             if self._signal_group(proc, signal.SIGTERM):
                 print(f"[APX SITL] Stopping {name} (pid {proc.pid})")
         deadline = time.time() + 3.0
-        while time.time() < deadline and any(_group_alive(p.pid) for _, p in self._procs):
+        while time.time() < deadline and any(_group_alive(p) for _, p in self._procs):
             time.sleep(0.1)
         for _, proc in self._procs:
-            self._signal_group(proc, signal.SIGKILL)
+            self._signal_group(proc, getattr(signal, "SIGKILL", None))
             try:
                 proc.wait(timeout=1.0)
             except subprocess.TimeoutExpired:
@@ -368,9 +390,11 @@ class ProcessGroup:
         self._procs.clear()
 
 
-def _group_alive(pgid):
+def _group_alive(proc):
+    if IS_WINDOWS:
+        return proc.poll() is None
     try:
-        os.killpg(pgid, 0)
+        os.killpg(proc.pid, 0)
         return True
     except (ProcessLookupError, PermissionError):
         return False
@@ -402,6 +426,8 @@ def stop_stale_gazebo_servers(sim_port):
     instance (same physics port) or its launcher is gone; a live session of
     another instance (-I N) keeps running. Linux only (/proc).
     """
+    if IS_WINDOWS:
+        return
     marker = os.path.join(SCRIPT_DIR, "models")
     stale = []
     try:

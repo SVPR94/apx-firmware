@@ -11,11 +11,7 @@
 #include <thread>
 #include <atomic>
 #include <csignal>
-#include <unistd.h>
-#include <fcntl.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
+#include "apx/net/socket_compat.hpp"
 
 #include "multirotor_dynamics.hpp"
 #include "wind_model.hpp"
@@ -98,7 +94,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Set non-blocking
-    fcntl(sock, F_SETFL, fcntl(sock, F_GETFL, 0) | O_NONBLOCK);
+    apx::net::set_nonblocking(sock);
 
     sockaddr_in target_addr{};
     target_addr.sin_family = AF_INET;
@@ -268,7 +264,7 @@ int main(int argc, char* argv[]) {
         next_step += step_period;
     }
 
-    close(sock);
+    apx::net::close_socket(sock);
     std::printf("[APX Sim Physics] Simulator cleanly stopped.\n");
     return 0;
 }

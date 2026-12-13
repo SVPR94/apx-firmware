@@ -17,3 +17,7 @@ target_include_directories(apx_gcs PUBLIC
     ${CMAKE_SOURCE_DIR}/modules/radar
 )
 target_link_libraries(apx_gcs PUBLIC apx_kernel apx_hal apx_flight_modes apx_params apx_safety apx_radar)
+if(WIN32)
+    # Winsock for the MAVLink UDP/TCP link (see apx/net/socket_compat.hpp)
+    target_link_libraries(apx_gcs PUBLIC ws2_32)
+endif()

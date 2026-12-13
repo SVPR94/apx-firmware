@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: CC-BY-NC-4.0
+# Copyright (c) 2026 Savita Pawar <savitapawar0402@gmail.com>
+# Author: Savita Pawar (SVPR94)
+# Created: 2026
+<#
+.SYNOPSIS
+    Windows counterpart of setup_zephyr.sh: a west workspace with the pinned
+    Zephyr version in platforms\zephyr\workspace\, building with the pinned
+    Arm GNU Toolchain (Zephyr's "gnuarmemb" variant, no Zephyr SDK).
+
+.DESCRIPTION
+    Needs Python >= 3.12, CMake, Ninja and Git on PATH; run
+    tools\setup_windows_env.cmd -WithZephyr to get all of them.
+    Idempotent: re-running updates the workspace to the pinned version.
+    Set APX_ZEPHYR_WORKSPACE to use a different workspace directory.
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File platforms\zephyr\setup_zephyr.ps1
+    . platforms\zephyr\workspace\env.ps1
+    west build --sysbuild -b cube_orange_plus/stm32h757xx/m7 -d build\zephyr_cube_orange_plus platforms\zephyr\app
+#>
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 3
+
+# Pinned: keep in step with setup_zephyr.sh.
+$ApxZephyrVersion = 'v4.4.2'
+
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot  = (Resolve-Path (Join-Path $ScriptDir '..\..')).Path
+$Ws        = if ($env:APX_ZEPHYR_WORKSPACE) { $env:APX_ZEPHYR_WORKSPACE } else { Join-Path $ScriptDir 'workspace' }
+$Venv      = Join-Path $Ws '.venv'
+$VenvPy    = Join-Path $Venv 'Scripts\python.exe'
+
+function Write-Log([string]$m) { Write-Host "[setup_zephyr] $m" -ForegroundColor Cyan }
+function Assert-Ok([string]$what) { if ($LASTEXITCODE -ne 0) { throw "$what failed (exit $LASTEXITCODE)" } }
+
+foreach ($t in 'cmake.exe', 'ninja.exe', 'git.exe') {
+    if (-not (Get-Command $t -ErrorAction SilentlyContinue)) {
+        throw "$t not found on PATH (run tools\setup_windows_env.cmd -WithZephyr)"
+    }
+}
+
+function Test-Py312([string]$exe, [string[]]$prefix) {
+    try {
+        & $exe @prefix -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)" 2>$null
+        return ($LASTEXITCODE -eq 0)
+    } catch { return $false }
+}
+
+function Find-Python312 {
+    $py = Get-Command py.exe -ErrorAction SilentlyContinue
+    if ($py) {
+        foreach ($v in '-3.13', '-3.12', '-3') {
+            if (Test-Py312 $py.Source @($v)) { return (& $py.Source $v -c "import sys; print(sys.executable)").Trim() }
+        }
+    }
+    foreach ($n in 'python.exe', 'python3.exe') {
+        foreach ($c in @(Get-Command $n -All -ErrorAction SilentlyContinue)) {
+            if (Test-Py312 $c.Source @()) { return (& $c.Source -c "import sys; print(getattr(sys, '_base_executable', sys.executable))").Trim() }
+        }
+    }
+    return $null
+}
+
+# ARM compiler (same pinned toolchain as the bare-metal build)
+& (Join-Path $RepoRoot 'platforms\stm32h7\setup_toolchain.ps1') | Out-Null
+$tcEnv = Join-Path $RepoRoot 'platforms\stm32h7\toolchain\env.ps1'
+if (-not (Test-Path $tcEnv)) { throw "ARM toolchain env not found at $tcEnv" }
+. $tcEnv
+
+New-Item -ItemType Directory -Force -Path $Ws | Out-Null
+if (-not ((Test-Path $VenvPy) -and (Test-Py312 $VenvPy @()))) {
+    $basePy = Find-Python312
+    if (-not $basePy) { throw 'Python >= 3.12 not found (run tools\setup_windows_env.cmd -WithZephyr)' }
+    Remove-Item -Recurse -Force $Venv -ErrorAction SilentlyContinue
+    Write-Log "Creating Python venv $Venv"
+    & $basePy -m venv $Venv; Assert-Ok 'python -m venv'
+}
+$env:VIRTUAL_ENV = $Venv
+$env:PATH = "$(Join-Path $Venv 'Scripts');$env:PATH"
+& $VenvPy -m pip install --quiet --upgrade pip west; Assert-Ok 'pip install west'
+
+if (-not (Test-Path (Join-Path $Ws '.west'))) {
+    Write-Log "Initialising west workspace at $Ws (Zephyr $ApxZephyrVersion)"
+    & $VenvPy -m west init -m https://github.com/zephyrproject-rtos/zephyr --mr $ApxZephyrVersion $Ws
+    Assert-Ok 'west init'
+}
+Push-Location $Ws
+try {
+    & git -C zephyr fetch --quiet --depth 1 origin "refs/tags/$($ApxZephyrVersion):refs/tags/$ApxZephyrVersion" 2>$null
+    & git -C zephyr checkout --quiet $ApxZephyrVersion; Assert-Ok 'git checkout'
+
+    # Only the modules the STM32H7 firmware uses. '--' is quoted so Windows
+    # PowerShell passes it through to west instead of consuming it.
+    & $VenvPy -m west config manifest.project-filter '--' '-.*,+cmsis,+cmsis_6,+hal_stm32'; Assert-Ok 'west config'
+    Write-Log 'Fetching Zephyr modules (STM32 HAL, CMSIS)...'
+    & $VenvPy -m west update --narrow --fetch-opt=--depth=1; Assert-Ok 'west update'
+
+    Write-Log 'Installing Zephyr Python requirements into the venv...'
+    & $VenvPy -m pip install --quiet -r (Join-Path $Ws 'zephyr\scripts\requirements-base.txt'); Assert-Ok 'pip install requirements-base'
+} finally {
+    Pop-Location
+}
+
+# env files, relative to their own location (workspace inside the repo).
+$tcRel = 'platforms\stm32h7\toolchain\' + (Split-Path -Leaf (Split-Path -Parent $env:APX_ARM_TOOLCHAIN_BIN))
+Set-Content -Encoding ASCII -Path (Join-Path $Ws 'env.ps1') -Value @"
+# Generated by platforms/zephyr/setup_zephyr.ps1 - dot-source before building APX for hardware.
+`$_apxRoot = (Resolve-Path (Join-Path `$PSScriptRoot '..\..\..')).Path
+`$env:VIRTUAL_ENV = Join-Path `$PSScriptRoot '.venv'
+`$env:PATH = "`$(Join-Path `$PSScriptRoot '.venv\Scripts');`$env:PATH"
+`$env:ZEPHYR_BASE = Join-Path `$PSScriptRoot 'zephyr'
+`$env:ZEPHYR_TOOLCHAIN_VARIANT = 'gnuarmemb'
+`$env:GNUARMEMB_TOOLCHAIN_PATH = Join-Path `$_apxRoot '$tcRel'
+`$env:ZEPHYR_EXTRA_MODULES = Join-Path `$_apxRoot 'platforms\zephyr'
+Remove-Variable _apxRoot
+"@
+Set-Content -Encoding ASCII -Path (Join-Path $Ws 'env.cmd') -Value @"
+@rem Generated by platforms/zephyr/setup_zephyr.ps1 - call before building APX for hardware.
+@pushd "%~dp0..\..\.." & @set "_APX_ROOT=%CD%" & @popd
+@set "VIRTUAL_ENV=%~dp0.venv"
+@set "PATH=%~dp0.venv\Scripts;%PATH%"
+@set "ZEPHYR_BASE=%~dp0zephyr"
+@set "ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb"
+@set "GNUARMEMB_TOOLCHAIN_PATH=%_APX_ROOT%\$tcRel"
+@set "ZEPHYR_EXTRA_MODULES=%_APX_ROOT%\platforms\zephyr"
+@set "_APX_ROOT="
+"@
+
+Write-Log "Done. Zephyr $ApxZephyrVersion in $Ws"
+Write-Log 'Build: python tools\apx_build.py build zephyr:cube_orange_plus'

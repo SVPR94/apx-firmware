@@ -5,12 +5,7 @@
 #include "sitl_server.hpp"
 #include <iostream>
 #include <cstring>
-#include <unistd.h>
-#include <fcntl.h>
-#include <poll.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-#include <sys/time.h>
+#include "apx/net/socket_compat.hpp"
 
 namespace apx {
 namespace sitl {
@@ -37,7 +32,7 @@ bool SitlServer::init(uint16_t udp_port, uint16_t tcp_port) {
 
     if (bind(m_udp_socket, (const struct sockaddr *)&server_addr, sizeof(server_addr)) < 0) {
         std::cerr << "Failed to bind UDP socket to port " << m_udp_port << std::endl;
-        close(m_udp_socket);
+        apx::net::close_socket(m_udp_socket);
         return false;
     }
 
@@ -50,8 +45,7 @@ bool SitlServer::init(uint16_t udp_port, uint16_t tcp_port) {
     // process stuck holding UDP 9003 (and the MAVLink ports) - the next
     // `sim_vehicle.py` launch would then silently fail to bind them, which
     // looks identical to "no response from the flight controller".
-    int flags = fcntl(m_udp_socket, F_GETFL, 0);
-    fcntl(m_udp_socket, F_SETFL, flags | O_NONBLOCK);
+    apx::net::set_nonblocking(m_udp_socket);
 
     return true;
 }
@@ -66,7 +60,7 @@ void SitlServer::stop() {
     if (!m_running) return;
     m_running = false;
     if (m_udp_socket >= 0) {
-        close(m_udp_socket);
+        apx::net::close_socket(m_udp_socket);
         m_udp_socket = -1;
     }
     if (m_listen_thread.joinable()) {
@@ -89,7 +83,7 @@ void SitlServer::send_actuator_output(const SitlActuatorOutput& output) {
 
 void SitlServer::udp_listen_loop() {
     while (m_running) {
-        struct pollfd pfd{m_udp_socket, POLLIN, 0};
+        struct pollfd pfd{static_cast<decltype(pollfd::fd)>(m_udp_socket), POLLIN, 0};
         // Short timeout so m_running is re-checked promptly on stop(),
         // instead of blocking indefinitely waiting for Gazebo.
         int pret = poll(&pfd, 1, 100);

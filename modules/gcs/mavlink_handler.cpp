@@ -15,11 +15,7 @@
 #include <cmath>
 #include <string>
 #if !defined(APX_EMBEDDED)
-#include <fcntl.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <arpa/inet.h>
-#include <unistd.h>
+#include "apx/net/socket_compat.hpp"
 #endif
 #include <errno.h>
 
@@ -79,7 +75,7 @@ bool MavlinkHandler::start_network(uint16_t udp_port, const std::vector<uint16_t
         setsockopt(m_udp_sock, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(opt));
 #endif
         setsockopt(m_udp_sock, SOL_SOCKET, SO_BROADCAST, &opt, sizeof(opt));
-        fcntl(m_udp_sock, F_SETFL, fcntl(m_udp_sock, F_GETFL, 0) | O_NONBLOCK);
+        apx::net::set_nonblocking(m_udp_sock);
 
         uint16_t local_bind_port = (m_udp_port == 14550) ? 14551 : static_cast<uint16_t>(m_udp_port + 1);
         sockaddr_in udp_bind{};
@@ -115,7 +111,7 @@ bool MavlinkHandler::start_network(uint16_t udp_port, const std::vector<uint16_t
 #ifdef SO_REUSEPORT
         setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &opt, sizeof(opt));
 #endif
-        fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+        apx::net::set_nonblocking(fd);
 
         sockaddr_in sin{};
         sin.sin_family = AF_INET;
@@ -127,7 +123,7 @@ bool MavlinkHandler::start_network(uint16_t udp_port, const std::vector<uint16_t
             std::printf("[APX Telemetry] TCP server listening on 0.0.0.0:%u\n", port);
         } else {
             std::fprintf(stderr, "[APX Telemetry] Failed to bind/listen TCP port %u: %s\n", port, strerror(errno));
-            close(fd);
+            apx::net::close_socket(fd);
         }
     }
 
@@ -150,17 +146,17 @@ void MavlinkHandler::stop_network() {
 
     LockGuardType lock(m_network_mutex);
     for (int fd : m_client_fds) {
-        close(fd);
+        apx::net::close_socket(fd);
     }
     m_client_fds.clear();
 
     for (int fd : m_tcp_server_fds) {
-        close(fd);
+        apx::net::close_socket(fd);
     }
     m_tcp_server_fds.clear();
 
     if (m_udp_sock >= 0) {
-        close(m_udp_sock);
+        apx::net::close_socket(m_udp_sock);
         m_udp_sock = -1;
     }
 }
@@ -470,19 +466,19 @@ void MavlinkHandler::network_io_loop() {
 
         // Poll UDP socket
         if (m_udp_sock >= 0) {
-            poll_fds.push_back({m_udp_sock, POLLIN, 0});
+            poll_fds.push_back({static_cast<decltype(pollfd::fd)>(m_udp_sock), POLLIN, 0});
         }
 
         // Poll TCP listening sockets
         for (int sfd : m_tcp_server_fds) {
-            poll_fds.push_back({sfd, POLLIN, 0});
+            poll_fds.push_back({static_cast<decltype(pollfd::fd)>(sfd), POLLIN, 0});
         }
 
         // Poll connected TCP clients
         {
             LockGuardType lock(m_network_mutex);
             for (int cfd : m_client_fds) {
-                poll_fds.push_back({cfd, POLLIN, 0});
+                poll_fds.push_back({static_cast<decltype(pollfd::fd)>(cfd), POLLIN, 0});
             }
         }
 
@@ -583,7 +579,7 @@ void MavlinkHandler::network_io_loop() {
                     socklen_t client_len = sizeof(client_addr);
                     int new_client = accept(m_tcp_server_fds[s], (struct sockaddr*)&client_addr, &client_len);
                     if (new_client >= 0) {
-                        fcntl(new_client, F_SETFL, fcntl(new_client, F_GETFL, 0) | O_NONBLOCK);
+                        apx::net::set_nonblocking(new_client);
                         char client_ip[INET_ADDRSTRLEN] = {0};
                         inet_ntop(AF_INET, &client_addr.sin_addr, client_ip, sizeof(client_ip));
                         uint16_t client_port = ntohs(client_addr.sin_port);
@@ -659,7 +655,7 @@ void MavlinkHandler::network_io_loop() {
                                 }
                                 pending_rx.emplace_back(m_client_fds[c],
                                                         std::vector<uint8_t>(rx_buf, rx_buf + n));
-                            } else if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {
+                            } else if (n == 0 || (n < 0 && !apx::net::would_block())) {
                                 dead_clients.push_back(m_client_fds[c]);
                             }
                         }
@@ -669,7 +665,7 @@ void MavlinkHandler::network_io_loop() {
 
                 // Remove disconnected clients
                 for (int dead_fd : dead_clients) {
-                    close(dead_fd);
+                    apx::net::close_socket(dead_fd);
                     m_client_fds.erase(std::remove(m_client_fds.begin(), m_client_fds.end(), dead_fd),
                                        m_client_fds.end());
                     std::string if_name = "TCP";
